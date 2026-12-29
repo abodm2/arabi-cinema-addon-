@@ -1,15 +1,24 @@
+"use strict";
+
 const { addonBuilder, serveHTTP } = require("stremio-addon-sdk");
+const {
+  isPublicDomainLicense,
+  escapeSearchText,
+  choosePublicMp4,
+  normalizeSubjects
+} = require("./lib/archive");
 
 const ARCHIVE_API = "https://archive.org";
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 const MAX_CACHE_ENTRIES = 500;
+const PAGE_SIZE = 40;
 const cache = new Map();
 
 const manifest = {
   id: "com.arabicinema.addon",
-  version: "1.1.1",
+  version: "1.2.0",
   name: "عربي سينما | Arabi Cinema",
-  description: "كتالوج أفلام من Internet Archive بعناصر تحمل بيانات ترخيص ملكية عامة؛ تحقق من الحقوق حسب بلدك قبل المشاهدة.",
+  description: "أفلام عربية وكلاسيكية من Internet Archive؛ التشغيل متاح فقط للعناصر التي تحمل علامة ملكية عامة مدعومة.",
   resources: ["catalog", "meta", "stream"],
   types: ["movie"],
   catalogs: [
@@ -51,65 +60,41 @@ function saveCache(key, value) {
 
 async function getJson(url) {
   const response = await fetch(url, {
-    headers: { "User-Agent": "ArabiCinema-Stremio-Addon/1.1.1" },
+    headers: { "User-Agent": "ArabiCinema-Stremio-Addon/1.2.0" },
     signal: AbortSignal.timeout(12000)
   });
   if (!response.ok) throw new Error(`Upstream request failed: ${response.status}`);
   return response.json();
 }
 
-function isPublicDomainLicense(value) {
-  const values = Array.isArray(value) ? value : [value];
-  return values.some(entry => {
-    if (typeof entry !== "string") return false;
-    try {
-      const license = new URL(entry);
-      if (license.hostname.toLowerCase() !== "creativecommons.org") return false;
-      const path = license.pathname.replace(/\/+$/, "");
-      return path === "/publicdomain/mark/1.0" ||
-        path === "/publicdomain/zero/1.0";
-    } catch {
-      return false;
-    }
-  });
-}
-
-function escapeSearchText(value) {
-  return String(value || "")
-    .trim()
-    .slice(0, 100)
-    .replace(/[+\-&|!(){}\[\]^"~*?:\\/]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-async function searchArchive(catalogId, searchText = "") {
+async function searchArchive(catalogId, searchText = "", skip = 0) {
   const normalizedSearch = escapeSearchText(searchText);
-  const cacheKey = `catalog:${catalogId}:${normalizedSearch}`;
+  const safeSkip = Math.max(0, Math.min(1000, Number.parseInt(skip, 10) || 0));
+  const page = Math.floor(safeSkip / PAGE_SIZE) + 1;
+  const pageOffset = safeSkip % PAGE_SIZE;
+  const cacheKey = `catalog:${catalogId}:${normalizedSearch}:${page}`;
   const hit = cached(cacheKey);
-  if (hit) return hit;
+  if (hit) return hit.slice(pageOffset);
 
   const filters = [
-    "collection:feature_films",
     "mediatype:movies",
-    "licenseurl:http*creativecommons.org/publicdomain/mark/1.0* OR licenseurl:http*creativecommons.org/publicdomain/zero/1.0*"
+    "(licenseurl:http*creativecommons.org/publicdomain/mark/1.0* OR licenseurl:http*creativecommons.org/publicdomain/zero/1.0*)"
   ];
 
   if (catalogId === "arabic_movies") {
-    // Internet Archive commonly stores Arabic using the MARC-21 code "ara".
-    filters.push("language:(ara OR Arabic OR ar)");
+    filters.push("(language:ara OR language:Arabic OR language:ar)");
   }
-  if (normalizedSearch) filters.push(`title:"${normalizedSearch}"`);
+  if (normalizedSearch) {
+    filters.push(`title:"${normalizedSearch}"`);
+  }
 
   const params = new URLSearchParams();
-  params.set("q", filters.map((filter, index) =>
-    index === 2 ? `(${filter})` : filter
-  ).join(" AND "));
+  params.set("q", filters.join(" AND "));
   ["identifier", "title", "year", "description", "licenseurl", "language"].forEach(
     field => params.append("fl[]", field)
   );
-  params.set("rows", "40");
-  params.set("page", "1");
+  params.set("rows", String(PAGE_SIZE));
+  params.set("page", String(page));
   params.set("sort[]", "downloads desc");
   params.set("output", "json");
 
@@ -128,13 +113,14 @@ async function searchArchive(catalogId, searchText = "") {
       poster: `${ARCHIVE_API}/services/img/${encodeURIComponent(item.identifier)}`,
       description: [
         item.year ? `السنة: ${item.year}` : "",
+        item.language ? `اللغة: ${Array.isArray(item.language) ? item.language.join(", ") : item.language}` : "",
         "المصدر: Internet Archive",
-        "ملاحظة: بيانات الترخيص مقدمة ضمن بيانات العنصر على الأرشيف، ويجب التحقق من صلاحيتها في بلد المشاهدة."
+        "تنبيه: علامة الملكية العامة مصدرها بيانات الأرشيف التي يرفعها أصحاب العناصر، وليست تحققاً قانونياً مستقلاً."
       ].filter(Boolean).join("\n"),
       releaseInfo: item.year ? String(item.year) : undefined
     }));
 
-  return saveCache(cacheKey, metas);
+  return saveCache(cacheKey, metas).slice(pageOffset);
 }
 
 async function getArchiveItem(identifier) {
@@ -151,7 +137,9 @@ builder.defineCatalogHandler(async ({ type, id, extra = {} }) => {
   }
 
   try {
-    return { metas: await searchArchive(id, extra.search || "") };
+    return {
+      metas: await searchArchive(id, extra.search || "", extra.skip || 0)
+    };
   } catch (error) {
     console.error("Catalog error:", error.message);
     return { metas: [] };
@@ -167,8 +155,11 @@ builder.defineMetaHandler(async ({ id }) => {
 
     const item = await getArchiveItem(identifier);
     const metadata = item?.metadata || {};
-
     if (!isPublicDomainLicense(metadata.licenseurl)) return { meta: null };
+
+    const description = Array.isArray(metadata.description)
+      ? metadata.description.join("\n")
+      : (metadata.description || "");
 
     return {
       meta: {
@@ -177,16 +168,12 @@ builder.defineMetaHandler(async ({ id }) => {
         name: metadata.title || identifier,
         poster: `${ARCHIVE_API}/services/img/${encodeURIComponent(identifier)}`,
         description: [
-          metadata.description || "",
+          description,
           "المصدر: Internet Archive",
-          "تنبيه: بيانات الترخيص يقدمها رافع الملف، ولا تمثل ضماناً مستقلاً لحقوق المشاهدة أو إعادة التوزيع في كل دولة."
+          "تنبيه: علامة الترخيص لا تضمن وحدها الوضع القانوني في بلد المشاهدة؛ تحقق من حقوق كل عنصر."
         ].filter(Boolean).join("\n"),
         releaseInfo: metadata.year ? String(metadata.year) : undefined,
-        genres: Array.isArray(metadata.subject)
-          ? metadata.subject
-          : typeof metadata.subject === "string"
-            ? metadata.subject.split(";").map(value => value.trim()).filter(Boolean)
-            : []
+        genres: normalizeSubjects(metadata.subject)
       }
     };
   } catch (error) {
@@ -207,19 +194,7 @@ builder.defineStreamHandler(async ({ id }) => {
       return { streams: [] };
     }
 
-    const files = Array.isArray(item.files) ? item.files : [];
-    const mp4 = files
-      .filter(file => {
-        if (typeof file.name !== "string" || !file.name.toLowerCase().endsWith(".mp4")) {
-          return false;
-        }
-        const isPrivate = file.private === true ||
-          file.private === 1 ||
-          String(file.private).toLowerCase() === "true";
-        return !isPrivate;
-      })
-      .sort((a, b) => Number(b.size || 0) - Number(a.size || 0))[0];
-
+    const mp4 = choosePublicMp4(item.files);
     if (!mp4) return { streams: [] };
 
     const streamUrl = `${ARCHIVE_API}/download/${encodeURIComponent(identifier)}/${encodeURIComponent(mp4.name)}`;
