@@ -17,7 +17,7 @@ const cache = new Map();
 
 const manifest = {
   id: "com.arabicinema.addon",
-  version: "1.3.0",
+  version: "1.3.1",
   name: "عربي سينما | Arabi Cinema",
   description: "اكتشاف أفلام ومسلسلات المنصات الرسمية في السعودية، إضافة إلى أفلام الأرشيف ذات علامة الملكية العامة المدعومة. لا يوفر تشغيل محتوى المنصات التجارية.",
   resources: ["catalog", "meta", "stream"],
