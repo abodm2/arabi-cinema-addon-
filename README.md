@@ -47,16 +47,23 @@ The GitHub Actions workflow validates syntax and tests; it does not itself deplo
 - Display name: `عربي سينما | Arabi Cinema`
 - Existing GitHub repository and Render service are retained.
 
-## Saudi Arabia streaming platform catalogs (v1.3.0)
+## Saudi Arabia streaming platform catalogs (v1.3.1)
 
-When the `TMDB_API_KEY` environment variable is configured, the add-on discovers subscription catalogs for providers returned by TMDB's Saudi Arabia (`SA`) watch-provider feed. It matches the supported official services by provider name and shows only titles whose subscription availability is listed for Saudi Arabia.
+When either `TMDB_BEARER_TOKEN` (recommended) or `TMDB_API_KEY` is configured, the add-on discovers movie and series subscription catalogs for providers returned by TMDB's Saudi Arabia (`SA`) watch-provider feed. Provider IDs are resolved dynamically from TMDB; only titles marked as subscription/flat-rate availability in Saudi Arabia are shown.
 
-Supported provider brands include Netflix, Prime Video, Disney+, Apple TV+, Shahid, OSN+, STARZPLAY, stc tv, and TOD. A service appears only if TMDB currently returns a matching provider for Saudi Arabia. HBO Max is not listed as a direct Saudi subscription service in this configuration.
+Supported provider brands include Netflix, Prime Video, Disney+, Apple TV+, Shahid, OSN+, STARZPLAY, stc tv, and TOD. A catalog returns results only when TMDB lists that provider in Saudi Arabia. HBO Max is not assumed to be a direct Saudi subscription provider.
 
-Catalogs cover movies and series. Metadata includes TMDB artwork and an outbound link to the provider's official website. Commercial provider catalogs are discovery-only: the add-on does not provide playback URLs, bypass DRM, or access subscriptions. Availability data is supplied by TMDB and can change; verify the title in the provider app before subscribing or watching.
+Commercial provider catalogs are discovery-only. They show metadata and artwork with official provider links; they never return commercial playback URLs or bypass DRM, subscriptions, paywalls, or access controls. Availability can change and should be confirmed in the provider's app.
 
 ### Required Render environment variable
 
-Set `TMDB_API_KEY` to your TMDB API key in the Render service's Environment settings, then redeploy. Do not commit the key to GitHub. Without this key, commercial provider catalogs return no results; the Internet Archive catalogs continue to work.
+In Render → your Web Service → Environment, add one of:
 
-TMDB attribution: This product uses the TMDB API but is not endorsed or certified by TMDB. Provider availability and metadata are subject to TMDB data.
+- `TMDB_BEARER_TOKEN` — recommended; use the TMDB API Read Access Token.
+- `TMDB_API_KEY` — legacy v3 API key.
+
+Keep the value private; never commit it to GitHub. Without either variable, commercial provider catalogs return no results while Internet Archive catalogs continue working.
+
+### Data attribution
+
+This product uses the TMDB API but is not endorsed or certified by TMDB. Provider availability data is powered by JustWatch; include attribution to JustWatch when displaying availability. See the [TMDB API terms and attribution requirements](https://developer.themoviedb.org/docs/faq) and [TMDB authentication guide](https://developer.themoviedb.org/docs/authentication-application).
