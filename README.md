@@ -46,3 +46,17 @@ The GitHub Actions workflow validates syntax and tests; it does not itself deplo
 - Stremio add-on ID: `com.arabicinema.addon`
 - Display name: `عربي سينما | Arabi Cinema`
 - Existing GitHub repository and Render service are retained.
+
+## Saudi Arabia streaming platform catalogs (v1.3.0)
+
+When the `TMDB_API_KEY` environment variable is configured, the add-on discovers subscription catalogs for providers returned by TMDB's Saudi Arabia (`SA`) watch-provider feed. It matches the supported official services by provider name and shows only titles whose subscription availability is listed for Saudi Arabia.
+
+Supported provider brands include Netflix, Prime Video, Disney+, Apple TV+, Shahid, OSN+, STARZPLAY, stc tv, and TOD. A service appears only if TMDB currently returns a matching provider for Saudi Arabia. HBO Max is not listed as a direct Saudi subscription service in this configuration.
+
+Catalogs cover movies and series. Metadata includes TMDB artwork and an outbound link to the provider's official website. Commercial provider catalogs are discovery-only: the add-on does not provide playback URLs, bypass DRM, or access subscriptions. Availability data is supplied by TMDB and can change; verify the title in the provider app before subscribing or watching.
+
+### Required Render environment variable
+
+Set `TMDB_API_KEY` to your TMDB API key in the Render service's Environment settings, then redeploy. Do not commit the key to GitHub. Without this key, commercial provider catalogs return no results; the Internet Archive catalogs continue to work.
+
+TMDB attribution: This product uses the TMDB API but is not endorsed or certified by TMDB. Provider availability and metadata are subject to TMDB data.
