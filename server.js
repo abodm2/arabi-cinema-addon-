@@ -1,6 +1,7 @@
 "use strict";
 
 const { addonBuilder, serveHTTP } = require("stremio-addon-sdk");
+const { getSaudiProviders, platformCatalogs, getPlatformCatalog, getTmdbMeta } = require("./lib/tmdb-providers");
 const {
   isPublicDomainLicense,
   escapeSearchText,
@@ -132,6 +133,18 @@ async function getArchiveItem(identifier) {
 }
 
 builder.defineCatalogHandler(async ({ type, id, extra = {} }) => {
+  const platformMatch = /^sa_(.+)_(movies|series)$/.exec(id || "");
+  if (platformMatch) {
+    try {
+      const mediaType = platformMatch[2] === "movies" ? "movie" : "tv";
+      const providers = await getSaudiProviders(mediaType);
+      if (!providers.some(platform => platform.id === platformMatch[1])) return { metas: [] };
+      return { metas: await getPlatformCatalog(mediaType, platformMatch[1], "", extra.skip || 0) };
+    } catch (error) {
+      console.error("Platform catalog error:", error.message);
+      return { metas: [] };
+    }
+  }
   if (type !== "movie" || !["arabic_movies", "world_movies"].includes(id)) {
     return { metas: [] };
   }
@@ -147,6 +160,11 @@ builder.defineCatalogHandler(async ({ type, id, extra = {} }) => {
 });
 
 builder.defineMetaHandler(async ({ id }) => {
+  const match = /^tmdb_(movie|tv)_(\d+)$/.exec(String(id || ""));
+  if (match) {
+    try { return { meta: await getTmdbMeta(match[1], match[2]) }; }
+    catch (error) { console.error("TMDB metadata error:", error.message); return { meta: null }; }
+  }
   if (!String(id || "").startsWith("ac_")) return { meta: null };
 
   try {
