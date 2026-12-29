@@ -35,7 +35,7 @@ const manifest = {
       extra: [{ name: "search", isRequired: false }]
     }
   ],
-  idPrefixes: ["ac_"]
+  idPrefixes: ["ac_", "tmdb_movie_", "tmdb_tv_"]
 };
 
 const builder = new addonBuilder(manifest);
