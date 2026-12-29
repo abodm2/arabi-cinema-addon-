@@ -1,7 +1,8 @@
-
-name: Arabi Cinema
+name: Arabi Cinema - validation
 
 on:
+  pull_request:
+    branches: [main]
   push:
     branches: [main]
   workflow_dispatch:
@@ -11,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Download project
+      - name: Checkout project
         uses: actions/checkout@v4
 
       - name: Setup Node.js
@@ -22,5 +23,8 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Check server
+      - name: Run unit tests
+        run: npm test
+
+      - name: Check server syntax
         run: node --check server.js
