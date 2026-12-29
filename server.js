@@ -1,6 +1,7 @@
 "use strict";
 
 const { addonBuilder, serveHTTP } = require("stremio-addon-sdk");
+const { getSaudiProviders, platformCatalogs, getPlatformCatalog, getTmdbMeta } = require("./lib/tmdb-providers");
 const {
   isPublicDomainLicense,
   escapeSearchText,
@@ -16,11 +17,11 @@ const cache = new Map();
 
 const manifest = {
   id: "com.arabicinema.addon",
-  version: "1.2.0",
+  version: "1.3.1",
   name: "عربي سينما | Arabi Cinema",
-  description: "أفلام عربية وكلاسيكية من Internet Archive؛ التشغيل متاح فقط للعناصر التي تحمل علامة ملكية عامة مدعومة.",
+  description: "اكتشاف أفلام ومسلسلات المنصات الرسمية في السعودية، إضافة إلى أفلام الأرشيف ذات علامة الملكية العامة المدعومة. لا يوفر تشغيل محتوى المنصات التجارية.",
   resources: ["catalog", "meta", "stream"],
-  types: ["movie"],
+  types: ["movie", "series"],
   catalogs: [
     {
       type: "movie",
@@ -33,9 +34,11 @@ const manifest = {
       id: "world_movies",
       name: "أفلام عالمية كلاسيكية",
       extra: [{ name: "search", isRequired: false }]
-    }
+    },
+    ...platformCatalogs("movie"),
+    ...platformCatalogs("tv")
   ],
-  idPrefixes: ["ac_"]
+  idPrefixes: ["ac_", "tmdb_movie_", "tmdb_tv_"]
 };
 
 const builder = new addonBuilder(manifest);
@@ -132,6 +135,18 @@ async function getArchiveItem(identifier) {
 }
 
 builder.defineCatalogHandler(async ({ type, id, extra = {} }) => {
+  const platformMatch = /^sa_(.+)_(movies|series)$/.exec(id || "");
+  if (platformMatch) {
+    try {
+      const mediaType = platformMatch[2] === "movies" ? "movie" : "tv";
+      const providers = await getSaudiProviders(mediaType);
+      if (!providers.some(platform => platform.id === platformMatch[1])) return { metas: [] };
+      return { metas: await getPlatformCatalog(mediaType, platformMatch[1], "", extra.skip || 0) };
+    } catch (error) {
+      console.error("Platform catalog error:", error.message);
+      return { metas: [] };
+    }
+  }
   if (type !== "movie" || !["arabic_movies", "world_movies"].includes(id)) {
     return { metas: [] };
   }
@@ -147,6 +162,11 @@ builder.defineCatalogHandler(async ({ type, id, extra = {} }) => {
 });
 
 builder.defineMetaHandler(async ({ id }) => {
+  const match = /^tmdb_(movie|tv)_(\d+)$/.exec(String(id || ""));
+  if (match) {
+    try { return { meta: await getTmdbMeta(match[1], match[2]) }; }
+    catch (error) { console.error("TMDB metadata error:", error.message); return { meta: null }; }
+  }
   if (!String(id || "").startsWith("ac_")) return { meta: null };
 
   try {
