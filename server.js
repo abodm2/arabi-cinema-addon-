@@ -34,7 +34,9 @@ const manifest = {
       id: "world_movies",
       name: "أفلام عالمية كلاسيكية",
       extra: [{ name: "search", isRequired: false }]
-    }
+    },
+    ...platformCatalogs("movie"),
+    ...platformCatalogs("tv")
   ],
   idPrefixes: ["ac_", "tmdb_movie_", "tmdb_tv_"]
 };
