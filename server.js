@@ -16,11 +16,11 @@ const cache = new Map();
 
 const manifest = {
   id: "com.arabicinema.addon",
-  version: "1.2.0",
+  version: "1.3.0",
   name: "عربي سينما | Arabi Cinema",
-  description: "أفلام عربية وكلاسيكية من Internet Archive؛ التشغيل متاح فقط للعناصر التي تحمل علامة ملكية عامة مدعومة.",
+  description: "اكتشاف أفلام ومسلسلات المنصات الرسمية في السعودية، إضافة إلى أفلام الأرشيف ذات علامة الملكية العامة المدعومة. لا يوفر تشغيل محتوى المنصات التجارية.",
   resources: ["catalog", "meta", "stream"],
-  types: ["movie"],
+  types: ["movie", "series"],
   catalogs: [
     {
       type: "movie",
