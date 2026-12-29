@@ -1,33 +1,48 @@
 # عربي سينما | Arabi Cinema
 
-Stremio add-on (Node.js) for discovering selected Internet Archive films.
+Stremio add-on for discovering selected films from Internet Archive.
 
-## Current phase
+## Current implemented catalogs
 
-- Arabic-language film catalog (where the Archive metadata identifies the language as Arabic).
-- International classic-film catalog.
-- Catalog entries are limited to Internet Archive records whose `licenseurl` metadata contains `publicdomain`.
-- Direct MP4 streams are offered only when the item metadata also contains a public-domain marker and an MP4 file.
+- **أفلام عربية من الأرشيف** — searches Internet Archive records marked with Arabic language metadata.
+- **أفلام عالمية كلاسيكية** — searches the broader Internet Archive movie collection.
+- Search and catalog pagination are supported.
+- Metadata and posters are loaded from Internet Archive.
+- A direct MP4 stream is returned only when the item's metadata contains one of the two explicitly supported Creative Commons public-domain markers and a non-private MP4 file is available.
 
-## Important rights notice
+## Rights and availability
 
-Internet Archive explains that rights information varies by item and that it cannot guarantee the accuracy of uploader-provided rights statements. A public-domain marker in an Archive record is therefore a screening signal, not an independent legal opinion or a guarantee that a title is public domain in Saudi Arabia or any other viewer's country. Review the rights for each item and the applicable local law before making it available. Do not add commercial films, TV episodes, or anime unless the relevant rights holder has authorized the stream.
+A public-domain marker in Internet Archive metadata is supplied with the item record. It is a screening signal, not independent legal verification and not a guarantee of public-domain status in Saudi Arabia or any other country. Review item-level rights and applicable local law before relying on a stream. The add-on does not bypass paywalls, DRM, subscriptions, or access restrictions.
 
-Reference: https://archivesupport.zendesk.com/hc/en-us/articles/360017808151-Movies-and-Videos-A-Basic-Guide
+Do not add commercial films, television episodes, or anime streams without permission from the relevant rights holder or a verified open licence.
 
-## Deploy
+## Series and anime roadmap
 
-Render can deploy this repository using:
+Series and anime are **not yet active catalogs**. A movie archive record is not automatically a properly structured Stremio series, and a title's presence on an archive does not prove streaming rights. These catalogs will be enabled only after identifying reliable feeds that permit this integration, confirming their regional availability and rights, and implementing episode metadata correctly. No placeholder titles or invented stream URLs will be displayed.
+
+## Development
+
+- Node.js 20 or newer
+- Install: `npm install`
+- Tests: `npm test`
+- Syntax check: `node --check server.js`
+- Start: `npm start`
+
+## Render
+
+Configure the existing Render Web Service to deploy the repository's intended production branch, with:
 
 - Build command: `npm install`
 - Start command: `npm start`
 
-The add-on manifest is available at:
+The Stremio manifest endpoint is:
 
-`https://YOUR-RENDER-SERVICE.onrender.com/manifest.json`
+`https://arabi-cinema-addon.onrender.com/manifest.json`
 
-No API key is required in this phase.
+The GitHub Actions workflow validates syntax and tests; it does not itself deploy to Render. Render deployment status must be confirmed from the existing Render service.
 
-## Planned next phase
+## Project identity
 
-Add series and anime only after identifying official rights-holder feeds or services that permit integration and are available in the viewer's region. Internet Archive's general movie collection is not treated as a license for arbitrary uploads.
+- Stremio add-on ID: `com.arabicinema.addon`
+- Display name: `عربي سينما | Arabi Cinema`
+- Existing GitHub repository and Render service are retained.
