@@ -1,7 +1,7 @@
 "use strict";
 
 const { addonBuilder, serveHTTP } = require("stremio-addon-sdk");
-const { getSaudiProviders, platformCatalogs, getPlatformCatalog, getTmdbMeta, getTmdbMetaForSeriesTitle } = require("./lib/tmdb-providers");
+const { getSaudiProviders, platformCatalogs, getPlatformCatalog, getTmdbMeta, getTmdbMetaForSeriesTitle, animeCatalogs, getAnimeCatalog } = require("./lib/tmdb-providers");
 const {
   isPublicDomainLicense,
   escapeSearchText,
@@ -20,9 +20,9 @@ const cache = new Map();
 
 const manifest = {
   id: "com.arabicinema.addon",
-  version: "1.3.3",
+  version: "1.4.0",
   name: "عربي سينما | Arabi Cinema",
-  description: "أفلام عربية وكلاسيكية من Internet Archive، واكتشاف منصات المشاهدة الرسمية في السعودية، وبيانات مسلسلات TVmaze دون روابط تشغيل غير موثقة.",
+  description: "اكتشاف أفلام عربية وكلاسيكية وأنمي ياباني ومنصات المشاهدة الرسمية في السعودية، مع تشغيل محدود للمحتوى ذي الحقوق الموثقة.",
   resources: ["catalog", "meta", "stream"],
   types: ["movie", "series"],
   catalogs: [
@@ -40,6 +40,7 @@ const manifest = {
     },
     ...platformCatalogs("movie"),
     ...platformCatalogs("tv"),
+    ...animeCatalogs(),
     {
       type: "series",
       id: "tvmaze_series",
@@ -185,6 +186,15 @@ builder.defineCatalogHandler(async ({ type, id, extra = {} }) => {
       return { metas: await searchTVMaze(extra.search || "", extra.skip || 0) };
     } catch (error) {
       console.error("TVmaze catalog error:", error.message);
+      return { metas: [] };
+    }
+  }
+  if ((type === "movie" && id === "anime_movies") || (type === "series" && id === "anime_series")) {
+    try {
+      const mediaType = type === "series" ? "series" : "movie";
+      return { metas: await getAnimeCatalog(mediaType, extra.search || "", extra.skip || 0) };
+    } catch (error) {
+      console.error("Anime catalog error:", error.message);
       return { metas: [] };
     }
   }

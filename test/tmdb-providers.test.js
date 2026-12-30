@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { PLATFORMS, matchPlatformProvider, findExactSeriesMatch, platformCatalogs } = require("../lib/tmdb-providers");
+const { PLATFORMS, matchPlatformProvider, findExactSeriesMatch, platformCatalogs, animeCatalogs } = require("../lib/tmdb-providers");
 
 test("Saudi platform list contains official services only", () => {
   assert.deepEqual(PLATFORMS.map(item => item.id), [
@@ -51,4 +51,13 @@ test("TVmaze to TMDB matching requires an exact normalized series title", () => 
 test("exact title matching prefers the same premiere year", () => {
   const results = [{ id: 1, name: "Example", first_air_date: "2019-01-01" }, { id: 2, name: "Example", first_air_date: "2024-02-01" }];
   assert.equal(findExactSeriesMatch(results, "Example", "2024")?.id, 2);
+});
+
+test("Japanese anime catalogs expose movie and series discovery without playback claims", () => {
+  const catalogs = animeCatalogs();
+  assert.deepEqual(catalogs.map(item => [item.type, item.id]), [
+    ["movie", "anime_movies"],
+    ["series", "anime_series"]
+  ]);
+  assert.ok(catalogs.every(item => item.name.includes("أنمي")));
 });
