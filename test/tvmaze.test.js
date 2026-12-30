@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { stripHtml, toSeriesPreview, toSeriesMeta } = require("../lib/tvmaze");
+const { stripHtml, toSeriesPreview, toSeriesCatalog, toSeriesMeta } = require("../lib/tvmaze");
 
 test("strips HTML from TVmaze summaries and decodes common entities", () => {
   assert.equal(stripHtml("<p>Hello &amp; <b>world</b></p>"), "Hello & world");
@@ -41,4 +41,14 @@ test("maps numbered TVmaze episodes and includes source attribution", () => {
 test("rejects incomplete show records", () => {
   assert.equal(toSeriesPreview({ name: "Missing ID" }), null);
   assert.equal(toSeriesMeta(null, []), null);
+});
+
+test("provides a browsable first page of TVmaze shows without requiring search text", () => {
+  const catalog = toSeriesCatalog([
+    { id: 1, name: "First Show" },
+    { id: 2, name: "Second Show" }
+  ]);
+  assert.equal(catalog.length, 2);
+  assert.equal(catalog[0].id, "tvmaze_1");
+  assert.equal(catalog[1].name, "Second Show");
 });
