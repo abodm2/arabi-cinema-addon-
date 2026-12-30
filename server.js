@@ -8,7 +8,7 @@ const {
   choosePublicMp4,
   normalizeSubjects
 } = require("./lib/archive");
-const { toSeriesPreview, toSeriesMeta } = require("./lib/tvmaze");
+const { isNumericId, toSeriesPreview, toSeriesMeta } = require("./lib/tvmaze");
 
 const ARCHIVE_API = "https://archive.org";
 const TVMAZE_API = "https://api.tvmaze.com";
@@ -217,7 +217,7 @@ builder.defineMetaHandler(async ({ id }) => {
   const requestedId = String(id || "");
   if (requestedId.startsWith("tvmaze_")) {
     const showId = requestedId.slice("tvmaze_".length);
-    if (!/^\\d+$/.test(showId)) return { meta: null };
+    if (!isNumericId(showId)) return { meta: null };
     try { return { meta: await getTVMazeSeries(showId) }; }
     catch (error) { console.error("TVmaze metadata error:", error.message); return { meta: null }; }
   }
