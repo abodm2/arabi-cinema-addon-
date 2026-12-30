@@ -19,7 +19,7 @@ const cache = new Map();
 
 const manifest = {
   id: "com.arabicinema.addon",
-  version: "1.3.1",
+  version: "1.3.2",
   name: "عربي سينما | Arabi Cinema",
   description: "أفلام عربية وكلاسيكية من Internet Archive، واكتشاف منصات المشاهدة الرسمية في السعودية، وبيانات مسلسلات TVmaze دون روابط تشغيل غير موثقة.",
   resources: ["catalog", "meta", "stream"],
@@ -71,7 +71,7 @@ function saveCache(key, value) {
 
 async function getJson(url) {
   const response = await fetch(url, {
-    headers: { "User-Agent": "ArabiCinema-Stremio-Addon/1.3.1" },
+    headers: { "User-Agent": "ArabiCinema-Stremio-Addon/1.3.2" },
     signal: AbortSignal.timeout(12000)
   });
   if (!response.ok) throw new Error(`Upstream request failed: ${response.status}`);
