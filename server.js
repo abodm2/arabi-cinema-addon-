@@ -8,8 +8,10 @@ const {
   choosePublicMp4,
   normalizeSubjects
 } = require("./lib/archive");
+const { toSeriesPreview, toSeriesMeta } = require("./lib/tvmaze");
 
 const ARCHIVE_API = "https://archive.org";
+const TVMAZE_API = "https://api.tvmaze.com";
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 const MAX_CACHE_ENTRIES = 500;
 const PAGE_SIZE = 40;
@@ -19,7 +21,7 @@ const manifest = {
   id: "com.arabicinema.addon",
   version: "1.3.1",
   name: "عربي سينما | Arabi Cinema",
-  description: "اكتشاف أفلام ومسلسلات المنصات الرسمية في السعودية، إضافة إلى أفلام الأرشيف ذات علامة الملكية العامة المدعومة. لا يوفر تشغيل محتوى المنصات التجارية.",
+  description: "أفلام عربية وكلاسيكية من Internet Archive، واكتشاف منصات المشاهدة الرسمية في السعودية، وبيانات مسلسلات TVmaze دون روابط تشغيل غير موثقة.",
   resources: ["catalog", "meta", "stream"],
   types: ["movie", "series"],
   catalogs: [
@@ -36,9 +38,15 @@ const manifest = {
       extra: [{ name: "search", isRequired: false }]
     },
     ...platformCatalogs("movie"),
-    ...platformCatalogs("tv")
+    ...platformCatalogs("tv"),
+    {
+      type: "series",
+      id: "tvmaze_series",
+      name: "مسلسلات عالمية - بيانات TVmaze",
+      extra: [{ name: "search", isRequired: false }]
+    }
   ],
-  idPrefixes: ["ac_", "tmdb_movie_", "tmdb_tv_"]
+  idPrefixes: ["ac_", "tmdb_movie_", "tmdb_tv_", "tvmaze_"]
 };
 
 const builder = new addonBuilder(manifest);
@@ -63,7 +71,7 @@ function saveCache(key, value) {
 
 async function getJson(url) {
   const response = await fetch(url, {
-    headers: { "User-Agent": "ArabiCinema-Stremio-Addon/1.2.0" },
+    headers: { "User-Agent": "ArabiCinema-Stremio-Addon/1.3.1" },
     signal: AbortSignal.timeout(12000)
   });
   if (!response.ok) throw new Error(`Upstream request failed: ${response.status}`);
@@ -134,7 +142,41 @@ async function getArchiveItem(identifier) {
   return saveCache(key, data);
 }
 
+
+async function searchTVMaze(searchText = "", skip = 0) {
+  const normalizedSearch = escapeSearchText(searchText);
+  if (!normalizedSearch) return [];
+  const cacheKey = `tvmaze:search:${normalizedSearch}`;
+  const hit = cached(cacheKey);
+  const results = hit || await getJson(
+    `${TVMAZE_API}/search/shows?q=${encodeURIComponent(normalizedSearch)}`
+  ).then(data => saveCache(cacheKey, data));
+  const offset = Math.max(0, Math.min(100, Number.parseInt(skip, 10) || 0));
+  return results.slice(offset, offset + 10)
+    .map(result => toSeriesPreview(result?.show))
+    .filter(Boolean);
+}
+
+async function getTVMazeSeries(showId) {
+  const key = `tvmaze:show:${showId}`;
+  const hit = cached(key);
+  if (hit) return hit;
+  const [show, episodes] = await Promise.all([
+    getJson(`${TVMAZE_API}/shows/${showId}`),
+    getJson(`${TVMAZE_API}/shows/${showId}/episodes`)
+  ]);
+  return saveCache(key, toSeriesMeta(show, episodes));
+}
+
 builder.defineCatalogHandler(async ({ type, id, extra = {} }) => {
+  if (type === "series" && id === "tvmaze_series") {
+    try {
+      return { metas: await searchTVMaze(extra.search || "", extra.skip || 0) };
+    } catch (error) {
+      console.error("TVmaze catalog error:", error.message);
+      return { metas: [] };
+    }
+  }
   const platformMatch = /^sa_(.+)_(movies|series)$/.exec(id || "");
   if (platformMatch) {
     try {
@@ -162,6 +204,13 @@ builder.defineCatalogHandler(async ({ type, id, extra = {} }) => {
 });
 
 builder.defineMetaHandler(async ({ id }) => {
+  const requestedId = String(id || "");
+  if (requestedId.startsWith("tvmaze_")) {
+    const showId = requestedId.slice("tvmaze_".length);
+    if (!/^\\d+$/.test(showId)) return { meta: null };
+    try { return { meta: await getTVMazeSeries(showId) }; }
+    catch (error) { console.error("TVmaze metadata error:", error.message); return { meta: null }; }
+  }
   const match = /^tmdb_(movie|tv)_(\d+)$/.exec(String(id || ""));
   if (match) {
     try { return { meta: await getTmdbMeta(match[1], match[2]) }; }
