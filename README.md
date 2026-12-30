@@ -2,11 +2,13 @@
 
 Stremio add-on for discovering selected films, official Saudi streaming catalogs, and series metadata from documented sources.
 
-## Current catalogs
+## Current catalogs (v1.5.0)
+
+- **أفلام عربية مجانية — الملكية العامة** — Internet Archive records marked with a supported public-domain marker; a direct in-app MP4 stream is returned only when a non-private MP4 exists.
+- **أفلام عالمية مجانية — الملكية العامة** — same rights and playback checks as above.
 
 - **أفلام عربية من الأرشيف** — searches Internet Archive records marked with Arabic language metadata.
 - **أفلام عالمية كلاسيكية** — searches the broader Internet Archive movie collection.
-- **منصات المشاهدة في السعودية** — movie and series discovery catalogs for providers returned by TMDB in Saudi Arabia.
 - **أفلام ومسلسلات أنمي يابانية** — TMDB discovery catalogs filtered to Japanese-language animation; metadata and official availability links only, with no unverified streams.
 - **مسلسلات عالمية - بيانات TVmaze** — searchable show and season/episode metadata supplied by TVmaze.
 - Movie search, metadata, posters, and catalog pagination are supported.
@@ -18,11 +20,11 @@ A direct MP4 movie stream is returned only when the Internet Archive item's meta
 
 An Internet Archive public-domain marker is supplied with the item record. It is a screening signal, not independent legal verification and not a guarantee of public-domain status in Saudi Arabia or any other country. Review item-level rights and applicable local law before relying on a stream. The add-on does not bypass paywalls, DRM, subscriptions, or access restrictions.
 
-Commercial provider catalogs are discovery-only. They show metadata, artwork, and official provider links; they never return commercial playback URLs or bypass DRM, subscriptions, paywalls, or access controls.
+Paid provider catalogs and external provider links are hidden in free-only mode. No subscription service or browser redirect is presented as an in-app free stream.
 
-The TVmaze catalog is **metadata only**. It provides show and episode information and links to the TVmaze information page. When an exact title match is found in TMDB, the add-on also adds a TMDB/JustWatch availability page and official Saudi provider links. It does not provide episode streams or claim that a show is available when availability has not been verified. TVmaze API data is licensed under CC BY-SA. The add-on attributes TVmaze on show details and links back to the source. Reuse of TVmaze data must continue to respect the applicable ShareAlike terms.
+The TVmaze catalog is **metadata only**. It provides show and episode information, but no external watch links or episode streams. Series playback is not claimed unless a verified, lawful, free direct stream source is integrated. TVmaze API data is licensed under CC BY-SA. The add-on attributes TVmaze on show details and links back to the source. Reuse of TVmaze data must continue to respect the applicable ShareAlike terms.
 
-Anime catalogs use TMDB metadata to discover Japanese-language animation (animation genre, original language Japanese). They are discovery-only: detail pages link to TMDB/JustWatch and official Saudi providers only when TMDB reports a subscription listing. Anime playback is not enabled because no lawful, independently verified direct playback source is integrated. No placeholder titles or invented stream URLs are displayed.
+Anime catalogs use TMDB metadata to discover Japanese-language animation. They are discovery-only and do not show external provider links or claim in-app playback. No placeholder titles or invented stream URLs are displayed.
 
 ## Development
 
@@ -51,7 +53,7 @@ The GitHub Actions workflow validates syntax and tests; it does not itself deplo
 - Display name: `عربي سينما | Arabi Cinema`
 - Existing GitHub repository and Render service are retained.
 
-## Saudi Arabia streaming platform catalogs (v1.3.2)
+## Legacy Saudi provider catalog notes (not shown in free-only mode)
 
 When either `TMDB_BEARER_TOKEN` (recommended) or `TMDB_API_KEY` is configured, the add-on discovers movie and series subscription catalogs for providers returned by TMDB's Saudi Arabia (`SA`) watch-provider feed. Provider IDs are resolved dynamically from TMDB; only titles marked as subscription/flat-rate availability in Saudi Arabia are shown.
 
@@ -73,7 +75,7 @@ Keep the value private; never commit it to GitHub. Without either variable, comm
 This product uses the TMDB API but is not endorsed or certified by TMDB. Provider availability data is powered by JustWatch; include attribution to JustWatch when displaying availability. See the [TMDB API terms and attribution requirements](https://developer.themoviedb.org/docs/faq) and [TMDB authentication guide](https://developer.themoviedb.org/docs/authentication-application).
 
 
-## External discovery links and anime discovery (v1.4.0)
+## External discovery links and anime discovery (legacy behavior, disabled in free-only mode)
 
 - TMDB detail pages now include the title's TMDB/JustWatch availability page, followed by official Saudi provider homepages only when TMDB reports a subscription listing for that title in Saudi Arabia.
 - Movie and series details include a YouTube search link to help locate uploads from official channels. This is a search shortcut, **not** a verified source or a direct playback stream; users should check the channel and rights before watching.
