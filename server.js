@@ -1,7 +1,7 @@
 "use strict";
 
 const { addonBuilder, serveHTTP } = require("stremio-addon-sdk");
-const { getSaudiProviders, platformCatalogs, getPlatformCatalog, getTmdbMeta } = require("./lib/tmdb-providers");
+const { getSaudiProviders, platformCatalogs, getPlatformCatalog, getTmdbMeta, getTmdbMetaForSeriesTitle } = require("./lib/tmdb-providers");
 const {
   isPublicDomainLicense,
   escapeSearchText,
@@ -218,8 +218,33 @@ builder.defineMetaHandler(async ({ id }) => {
   if (requestedId.startsWith("tvmaze_")) {
     const showId = requestedId.slice("tvmaze_".length);
     if (!isNumericId(showId)) return { meta: null };
-    try { return { meta: await getTVMazeSeries(showId) }; }
-    catch (error) { console.error("TVmaze metadata error:", error.message); return { meta: null }; }
+    try {
+      const meta = await getTVMazeSeries(showId);
+      if (!meta) return { meta: null };
+      // TVmaze is metadata-only. Add provider links only after an exact TMDB title match.
+      try {
+        const availability = await getTmdbMetaForSeriesTitle(meta.name, meta.releaseInfo || "");
+        if (availability) {
+          meta.links = availability.links;
+          meta.description = [meta.description,
+            "توفر المشاهدة في السعودية: تحقق من صفحة TMDB/JustWatch والروابط الرسمية أدناه. التوفر قد يتغير.",
+            "لا تُقدَّم روابط تشغيل مباشرة للخدمات التجارية؛ افتح المنصة الرسمية للمشاهدة."
+          ].filter(Boolean).join("\n\n");
+        } else {
+          meta.description = [meta.description,
+            "لم يتم العثور على تطابق مؤكد في TMDB؛ لم نضف روابط منصات غير متحقق منها.",
+            "هذا القسم يعرض بيانات تعريفية فقط ولا يوفر تشغيل الحلقات."
+          ].filter(Boolean).join("\n\n");
+        }
+      } catch (availabilityError) {
+        console.error("TVmaze availability lookup error:", availabilityError.message);
+        meta.description = [meta.description, "تعذر التحقق حالياً من منصات المشاهدة في السعودية. بيانات هذا المسلسل تعريفية فقط."].filter(Boolean).join("\n\n");
+      }
+      return { meta };
+    } catch (error) {
+      console.error("TVmaze metadata error:", error.message);
+      return { meta: null };
+    }
   }
   const match = /^tmdb_(movie|tv)_(\d+)$/.exec(String(id || ""));
   if (match) {
