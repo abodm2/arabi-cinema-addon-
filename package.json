@@ -1,6 +1,6 @@
 {
   "name": "arabi-cinema-addon",
-  "version": "1.4.8",
+  "version": "1.4.9",
   "description": "Arabi Cinema Stremio Addon",
   "main": "server.js",
   "scripts": {
