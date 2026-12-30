@@ -89,10 +89,10 @@ async function searchArchive(catalogId, searchText = "", skip = 0) {
   const hit = cached(cacheKey);
   if (hit) return hit.slice(pageOffset);
 
-  const filters = [
-    "mediatype:movies",
-    "(licenseurl:http*creativecommons.org/publicdomain/mark/1.0* OR licenseurl:http*creativecommons.org/publicdomain/zero/1.0*)"
-  ];
+  // Internet Archive advanced search does not reliably index wildcard licenseurl
+  // clauses. Search the collection first, then enforce the supported license URLs
+  // against each returned document below before exposing any title or stream.
+  const filters = ["mediatype:movies"];
 
   if (catalogId === "arabic_movies") {
     filters.push("(language:ara OR language:Arabic OR language:ar)");
