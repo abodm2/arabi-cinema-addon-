@@ -9,7 +9,7 @@ Stremio add-on for discovering selected films, official Saudi streaming catalogs
 - **منصات المشاهدة في السعودية** — movie and series discovery catalogs for providers returned by TMDB in Saudi Arabia.
 - **مسلسلات عالمية - بيانات TVmaze** — searchable show and season/episode metadata supplied by TVmaze.
 - Movie search, metadata, posters, and catalog pagination are supported.
-- Series search, show details, episode lists, episode summaries, and source attribution are supported.
+- Series search, show details, episode lists, episode summaries, and source attribution are supported. For TVmaze series, an exact title/year match is checked against TMDB before adding a Saudi availability page and official provider links.
 
 ## Playback and rights
 
@@ -19,7 +19,7 @@ An Internet Archive public-domain marker is supplied with the item record. It is
 
 Commercial provider catalogs are discovery-only. They show metadata, artwork, and official provider links; they never return commercial playback URLs or bypass DRM, subscriptions, paywalls, or access controls.
 
-The TVmaze catalog is **metadata only**. It provides show and episode information and links to the TVmaze information page; it does not provide episode streams or claim that a show is available to watch. TVmaze API data is licensed under CC BY-SA. The add-on attributes TVmaze on show details and links back to the source. Reuse of TVmaze data must continue to respect the applicable ShareAlike terms.
+The TVmaze catalog is **metadata only**. It provides show and episode information and links to the TVmaze information page. When an exact title match is found in TMDB, the add-on also adds a TMDB/JustWatch availability page and official Saudi provider links. It does not provide episode streams or claim that a show is available when availability has not been verified. TVmaze API data is licensed under CC BY-SA. The add-on attributes TVmaze on show details and links back to the source. Reuse of TVmaze data must continue to respect the applicable ShareAlike terms.
 
 Anime playback is not enabled. Anime metadata or streams will be added only after confirming a source's API terms, reuse rights, regional availability, and a lawful playback route. No placeholder titles or invented stream URLs are displayed.
 
