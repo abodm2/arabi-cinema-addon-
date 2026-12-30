@@ -2,7 +2,7 @@
 
 Stremio add-on for discovering selected films, official Saudi streaming catalogs, and series metadata from documented sources.
 
-## Current catalogs (v1.5.0)
+## Current catalogs (v1.5.1)
 
 - **أفلام عربية مجانية — الملكية العامة** — Internet Archive records marked with a supported public-domain marker; a direct in-app MP4 stream is returned only when a non-private MP4 exists.
 - **أفلام عالمية مجانية — الملكية العامة** — same rights and playback checks as above.
