@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { PLATFORMS, matchPlatformProvider, findExactSeriesMatch, platformCatalogs } = require("../lib/tmdb-providers");
+const { PLATFORMS, matchPlatformProvider, findExactSeriesMatch, platformCatalogs, toExternalStreams } = require("../lib/tmdb-providers");
 
 test("Saudi platform list contains official services only", () => {
   assert.deepEqual(PLATFORMS.map(item => item.id), [
@@ -51,4 +51,17 @@ test("TVmaze to TMDB matching requires an exact normalized series title", () => 
 test("exact title matching prefers the same premiere year", () => {
   const results = [{ id: 1, name: "Example", first_air_date: "2019-01-01" }, { id: 2, name: "Example", first_air_date: "2024-02-01" }];
   assert.equal(findExactSeriesMatch(results, "Example", "2024")?.id, 2);
+});
+test("creates external official links without presenting them as direct playable URLs", () => {
+  const streams = toExternalStreams([
+    { name: "TMDB watch page", url: "https://www.themoviedb.org/tv/123/watch?locale=SA" },
+    { name: "Netflix", url: "https://www.netflix.com/sa/" },
+    { name: "Duplicate", url: "https://www.netflix.com/sa/" },
+    { name: "Unsafe", url: "http://example.com/watch" },
+    { name: "Invalid", url: "not-a-url" }
+  ]);
+  assert.equal(streams.length, 2);
+  assert.equal(streams[0].externalUrl, "https://www.themoviedb.org/tv/123/watch?locale=SA");
+  assert.equal(streams[1].externalUrl, "https://www.netflix.com/sa/");
+  assert.equal(streams.every(stream => !Object.hasOwn(stream, "url")), true);
 });
