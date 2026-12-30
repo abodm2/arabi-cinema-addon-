@@ -73,7 +73,7 @@ function saveCache(key, value) {
 
 async function getJson(url) {
   const response = await fetch(url, {
-    headers: { "User-Agent": "ArabiCinema-Stremio-Addon/1.3.3" },
+    headers: { "User-Agent": "ArabiCinema-Stremio-Addon/1.4.0" },
     signal: AbortSignal.timeout(12000)
   });
   if (!response.ok) throw new Error(`Upstream request failed: ${response.status}`);
