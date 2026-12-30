@@ -20,7 +20,7 @@ const cache = new Map();
 
 const manifest = {
   id: "com.arabicinema.addon",
-  version: "1.4.2",
+  version: "1.4.3",
   name: "عربي سينما | Arabi Cinema",
   description: "اكتشاف أفلام عربية وكلاسيكية وأنمي ياباني ومنصات المشاهدة الرسمية في السعودية، مع تشغيل محدود للمحتوى ذي الحقوق الموثقة.",
   resources: ["catalog", "meta", "stream"],
@@ -39,7 +39,7 @@ const manifest = {
       extra: [{ name: "search", isRequired: false }]
     },
     ...platformCatalogs("movie"),
-    ...platformCatalogs("tv"),
+    ...platformCatalogs("tv").filter(catalog => !["sa_disney_plus_series", "sa_stc_tv_series"].includes(catalog.id)),
     ...animeCatalogs(),
     {
       type: "series",
