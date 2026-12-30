@@ -7,6 +7,7 @@ Stremio add-on for discovering selected films, official Saudi streaming catalogs
 - **أفلام عربية من الأرشيف** — searches Internet Archive records marked with Arabic language metadata.
 - **أفلام عالمية كلاسيكية** — searches the broader Internet Archive movie collection.
 - **منصات المشاهدة في السعودية** — movie and series discovery catalogs for providers returned by TMDB in Saudi Arabia.
+- **أفلام ومسلسلات أنمي يابانية** — TMDB discovery catalogs filtered to Japanese-language animation; metadata and official availability links only, with no unverified streams.
 - **مسلسلات عالمية - بيانات TVmaze** — searchable show and season/episode metadata supplied by TVmaze.
 - Movie search, metadata, posters, and catalog pagination are supported.
 - Series search, show details, episode lists, episode summaries, and source attribution are supported. For TVmaze series, an exact title/year match is checked against TMDB before adding a Saudi availability page and official provider links.
@@ -21,7 +22,7 @@ Commercial provider catalogs are discovery-only. They show metadata, artwork, an
 
 The TVmaze catalog is **metadata only**. It provides show and episode information and links to the TVmaze information page. When an exact title match is found in TMDB, the add-on also adds a TMDB/JustWatch availability page and official Saudi provider links. It does not provide episode streams or claim that a show is available when availability has not been verified. TVmaze API data is licensed under CC BY-SA. The add-on attributes TVmaze on show details and links back to the source. Reuse of TVmaze data must continue to respect the applicable ShareAlike terms.
 
-Anime playback is not enabled. Anime metadata or streams will be added only after confirming a source's API terms, reuse rights, regional availability, and a lawful playback route. No placeholder titles or invented stream URLs are displayed.
+Anime catalogs use TMDB metadata to discover Japanese-language animation (animation genre, original language Japanese). They are discovery-only: detail pages link to TMDB/JustWatch and official Saudi providers only when TMDB reports a subscription listing. Anime playback is not enabled because no lawful, independently verified direct playback source is integrated. No placeholder titles or invented stream URLs are displayed.
 
 ## Development
 
@@ -72,9 +73,12 @@ Keep the value private; never commit it to GitHub. Without either variable, comm
 This product uses the TMDB API but is not endorsed or certified by TMDB. Provider availability data is powered by JustWatch; include attribution to JustWatch when displaying availability. See the [TMDB API terms and attribution requirements](https://developer.themoviedb.org/docs/faq) and [TMDB authentication guide](https://developer.themoviedb.org/docs/authentication-application).
 
 
-## External discovery links (v1.3.3)
+## External discovery links and anime discovery (v1.4.0)
 
 - TMDB detail pages now include the title's TMDB/JustWatch availability page, followed by official Saudi provider homepages only when TMDB reports a subscription listing for that title in Saudi Arabia.
 - Movie and series details include a YouTube search link to help locate uploads from official channels. This is a search shortcut, **not** a verified source or a direct playback stream; users should check the channel and rights before watching.
 - Internet Archive movie details include the source item's own page. Direct MP4 playback remains limited to records carrying the supported public-domain markers and a non-private MP4 file. The marker is not independent legal verification.
 - No unofficial stream URLs, paywall bypasses, DRM workarounds, or fabricated links are added.
+
+
+- New Japanese anime movie and series catalogs are backed by TMDB search/discovery. Anime is not treated as a direct-play source; commercial viewing remains on official provider services.
