@@ -20,7 +20,7 @@ const cache = new Map();
 
 const manifest = {
   id: "com.arabicinema.addon",
-  version: "1.5.1",
+  version: "1.5.2",
   name: "عربي سينما | Arabi Cinema",
   description: "اكتشاف أفلام عربية وكلاسيكية وأنمي ياباني، مع عرض مصادر مجانية موثقة فقط عند توفر تشغيل متوافق داخل Stremio.",
   resources: ["catalog", "meta", "stream"],
@@ -65,12 +65,29 @@ function saveCache(key, value) {
 }
 
 async function getJson(url) {
-  const response = await fetch(url, {
-    headers: { "User-Agent": "ArabiCinema-Stremio-Addon/1.5.1" },
-    signal: AbortSignal.timeout(12000)
-  });
-  if (!response.ok) throw new Error(`Upstream request failed: ${response.status}`);
-  return response.json();
+  let lastError;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      const response = await fetch(url, {
+        headers: { "User-Agent": "ArabiCinema-Stremio-Addon/1.5.2" },
+        signal: AbortSignal.timeout(20000)
+      });
+      if (!response.ok) {
+        const error = new Error(`Upstream request failed: ${response.status}`);
+        // Retry transient upstream throttling and server errors only.
+        if (response.status !== 429 && response.status < 500) throw error;
+        lastError = error;
+      } else {
+        return await response.json();
+      }
+    } catch (error) {
+      lastError = error;
+    }
+    if (attempt < 2) {
+      await new Promise(resolve => setTimeout(resolve, 500 * (attempt + 1)));
+    }
+  }
+  throw lastError || new Error("Upstream request failed");
 }
 
 async function searchArchive(catalogId, searchText = "", skip = 0) {
