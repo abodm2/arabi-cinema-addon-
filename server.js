@@ -20,7 +20,7 @@ const cache = new Map();
 
 const manifest = {
   id: "com.arabicinema.addon",
-  version: "1.5.0",
+  version: "1.5.1",
   name: "عربي سينما | Arabi Cinema",
   description: "اكتشاف أفلام عربية وكلاسيكية وأنمي ياباني، مع عرض مصادر مجانية موثقة فقط عند توفر تشغيل متوافق داخل Stremio.",
   resources: ["catalog", "meta", "stream"],
@@ -38,15 +38,8 @@ const manifest = {
       name: "أفلام عالمية مجانية — الملكية العامة",
       extra: [{ name: "search", isRequired: false }]
     },
-    ...platformCatalogs("movie").filter(catalog => !["sa_disney_plus_movies", "sa_stc_tv_movies"].includes(catalog.id)),
-    ...platformCatalogs("tv").filter(catalog => !["sa_disney_plus_series", "sa_stc_tv_series"].includes(catalog.id)),
-    ...animeCatalogs(),
-    {
-      type: "series",
-      id: "tvmaze_series",
-      name: "مسلسلات عالمية - بيانات TVmaze",
-      extra: [{ name: "search", isRequired: false }]
-    }
+    // Only catalogs with a verified in-app playback path are exposed.
+    // TMDB/TVmaze/anime and provider discovery are metadata-only and hidden in free-playback mode.
   ],
   idPrefixes: ["ac_", "tmdb_movie_", "tmdb_tv_", "tvmaze_"]
 };
@@ -73,7 +66,7 @@ function saveCache(key, value) {
 
 async function getJson(url) {
   const response = await fetch(url, {
-    headers: { "User-Agent": "ArabiCinema-Stremio-Addon/1.5.0" },
+    headers: { "User-Agent": "ArabiCinema-Stremio-Addon/1.5.1" },
     signal: AbortSignal.timeout(12000)
   });
   if (!response.ok) throw new Error(`Upstream request failed: ${response.status}`);
