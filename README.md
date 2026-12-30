@@ -50,7 +50,7 @@ The GitHub Actions workflow validates syntax and tests; it does not itself deplo
 - Display name: `عربي سينما | Arabi Cinema`
 - Existing GitHub repository and Render service are retained.
 
-## Saudi Arabia streaming platform catalogs (v1.3.1)
+## Saudi Arabia streaming platform catalogs (v1.3.2)
 
 When either `TMDB_BEARER_TOKEN` (recommended) or `TMDB_API_KEY` is configured, the add-on discovers movie and series subscription catalogs for providers returned by TMDB's Saudi Arabia (`SA`) watch-provider feed. Provider IDs are resolved dynamically from TMDB; only titles marked as subscription/flat-rate availability in Saudi Arabia are shown.
 
