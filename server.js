@@ -9,6 +9,7 @@ const {
   normalizeSubjects
 } = require("./lib/archive");
 const { isNumericId, toSeriesPreview, toSeriesMeta } = require("./lib/tvmaze");
+const { youtubeSearchLink } = require("./lib/links");
 
 const ARCHIVE_API = "https://archive.org";
 const TVMAZE_API = "https://api.tvmaze.com";
@@ -19,7 +20,7 @@ const cache = new Map();
 
 const manifest = {
   id: "com.arabicinema.addon",
-  version: "1.3.2",
+  version: "1.3.3",
   name: "عربي سينما | Arabi Cinema",
   description: "أفلام عربية وكلاسيكية من Internet Archive، واكتشاف منصات المشاهدة الرسمية في السعودية، وبيانات مسلسلات TVmaze دون روابط تشغيل غير موثقة.",
   resources: ["catalog", "meta", "stream"],
@@ -71,7 +72,7 @@ function saveCache(key, value) {
 
 async function getJson(url) {
   const response = await fetch(url, {
-    headers: { "User-Agent": "ArabiCinema-Stremio-Addon/1.3.2" },
+    headers: { "User-Agent": "ArabiCinema-Stremio-Addon/1.3.3" },
     signal: AbortSignal.timeout(12000)
   });
   if (!response.ok) throw new Error(`Upstream request failed: ${response.status}`);
@@ -233,7 +234,8 @@ builder.defineMetaHandler(async ({ id }) => {
         } else {
           meta.description = [meta.description,
             "لم يتم العثور على تطابق مؤكد في TMDB؛ لم نضف روابط منصات غير متحقق منها.",
-            "هذا القسم يعرض بيانات تعريفية فقط ولا يوفر تشغيل الحلقات."
+            "هذا القسم يعرض بيانات تعريفية فقط ولا يوفر تشغيل الحلقات.",
+            "رابط YouTube يفتح نتائج البحث فقط؛ تحقق من القناة وحقوق النشر قبل المشاهدة."
           ].filter(Boolean).join("\n\n");
         }
       } catch (availabilityError) {
@@ -277,7 +279,11 @@ builder.defineMetaHandler(async ({ id }) => {
           "تنبيه: علامة الترخيص لا تضمن وحدها الوضع القانوني في بلد المشاهدة؛ تحقق من حقوق كل عنصر."
         ].filter(Boolean).join("\n"),
         releaseInfo: metadata.year ? String(metadata.year) : undefined,
-        genres: normalizeSubjects(metadata.subject)
+        genres: normalizeSubjects(metadata.subject),
+        links: [
+          { name: "صفحة العمل على Internet Archive", category: "other", url: `https://archive.org/details/${encodeURIComponent(identifier)}` },
+          youtubeSearchLink(metadata.title || identifier, "movie")
+        ].filter(Boolean)
       }
     };
   } catch (error) {
