@@ -1,7 +1,7 @@
 "use strict";
 
 const { addonBuilder, serveHTTP } = require("stremio-addon-sdk");
-const { getSaudiProviders, platformCatalogs, getPlatformCatalog, getTmdbMeta, getTmdbMetaForSeriesTitle } = require("./lib/tmdb-providers");
+const { getSaudiProviders, platformCatalogs, getPlatformCatalog, getTmdbMeta, getTmdbMetaForSeriesTitle, toExternalStreams } = require("./lib/tmdb-providers");
 const {
   isPublicDomainLicense,
   escapeSearchText,
@@ -287,10 +287,48 @@ builder.defineMetaHandler(async ({ id }) => {
 });
 
 builder.defineStreamHandler(async ({ id }) => {
-  if (!String(id || "").startsWith("ac_")) return { streams: [] };
+  const requestedId = String(id || "");
+
+  // Commercial services are exposed only as official external links, never as direct video URLs.
+  const tmdbMatch = /^tmdb_(movie|tv)_(\d+)$/.exec(requestedId);
+  if (tmdbMatch) {
+    try {
+      const mediaType = tmdbMatch[1];
+      const tmdbId = tmdbMatch[2];
+      const meta = await getTmdbMeta(mediaType, tmdbId);
+      if (!meta) return { streams: [] };
+      const watchUrl = "https://www.themoviedb.org/" + mediaType + "/" + Number(tmdbId) + "/watch?locale=SA";
+      return { streams: toExternalStreams([{ name: "تحقق من التوفر في السعودية (TMDB / JustWatch)", url: watchUrl }, ...(meta.links || [])]) };
+    } catch (error) {
+      console.error("TMDB official links error:", error.message);
+      return { streams: [] };
+    }
+  }
+
+  if (requestedId.startsWith("tvmaze_")) {
+    const showId = requestedId.slice("tvmaze_".length);
+    if (!isNumericId(showId)) return { streams: [] };
+    try {
+      const meta = await getTVMazeSeries(showId);
+      if (!meta) return { streams: [] };
+      let links = meta.links || [];
+      try {
+        const availability = await getTmdbMetaForSeriesTitle(meta.name, meta.releaseInfo || "");
+        if (availability && Array.isArray(availability.links) && availability.links.length) links = availability.links;
+      } catch (error) {
+        console.error("TVmaze official links lookup error:", error.message);
+      }
+      return { streams: toExternalStreams(links) };
+    } catch (error) {
+      console.error("TVmaze official links error:", error.message);
+      return { streams: [] };
+    }
+  }
+
+  if (!requestedId.startsWith("ac_")) return { streams: [] };
 
   try {
-    const identifier = id.slice(3);
+    const identifier = requestedId.slice(3);
     if (!identifier) return { streams: [] };
 
     const item = await getArchiveItem(identifier);
