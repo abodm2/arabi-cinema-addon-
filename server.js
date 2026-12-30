@@ -223,7 +223,7 @@ builder.defineMetaHandler(async ({ id }) => {
         if (availability) {
           meta.links = [];
           meta.description = [meta.description,
-            "توفر المشاهدة في السعودية: تحقق من صفحة TMDB/JustWatch والروابط الرسمية أدناه. التوفر قد يتغير.",
+            "بيانات هذا القسم تعريفية فقط؛ لا نعرض روابط خارجية أو اشتراكات، ولا يتوفر تشغيل إلا عند وجود مصدر مجاني متوافق داخل Stremio.",
             "لا تُقدَّم روابط تشغيل مباشرة للخدمات التجارية؛ افتح المنصة الرسمية للمشاهدة."
           ].filter(Boolean).join("\n\n");
         } else {
@@ -275,10 +275,7 @@ builder.defineMetaHandler(async ({ id }) => {
         ].filter(Boolean).join("\n"),
         releaseInfo: metadata.year ? String(metadata.year) : undefined,
         genres: normalizeSubjects(metadata.subject),
-        links: [
-          { name: "صفحة العمل على Internet Archive", category: "other", url: `https://archive.org/details/${encodeURIComponent(identifier)}` },
-          youtubeSearchLink(metadata.title || identifier, "movie")
-        ].filter(Boolean)
+        links: []
       }
     };
   } catch (error) {
