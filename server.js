@@ -20,7 +20,7 @@ const cache = new Map();
 
 const manifest = {
   id: "com.arabicinema.addon",
-  version: "1.4.0",
+  version: "1.4.1",
   name: "عربي سينما | Arabi Cinema",
   description: "اكتشاف أفلام عربية وكلاسيكية وأنمي ياباني ومنصات المشاهدة الرسمية في السعودية، مع تشغيل محدود للمحتوى ذي الحقوق الموثقة.",
   resources: ["catalog", "meta", "stream"],
@@ -73,7 +73,7 @@ function saveCache(key, value) {
 
 async function getJson(url) {
   const response = await fetch(url, {
-    headers: { "User-Agent": "ArabiCinema-Stremio-Addon/1.4.0" },
+    headers: { "User-Agent": "ArabiCinema-Stremio-Addon/1.4.1" },
     signal: AbortSignal.timeout(12000)
   });
   if (!response.ok) throw new Error(`Upstream request failed: ${response.status}`);
@@ -83,57 +83,54 @@ async function getJson(url) {
 async function searchArchive(catalogId, searchText = "", skip = 0) {
   const normalizedSearch = escapeSearchText(searchText);
   const safeSkip = Math.max(0, Math.min(1000, Number.parseInt(skip, 10) || 0));
-  const page = Math.floor(safeSkip / PAGE_SIZE) + 1;
-  const pageOffset = safeSkip % PAGE_SIZE;
-  const cacheKey = `catalog:${catalogId}:${normalizedSearch}:${page}`;
+  const cacheKey = `catalog:${catalogId}:${normalizedSearch}`;
   const hit = cached(cacheKey);
-  if (hit) return hit.slice(pageOffset);
+  if (hit) return hit.slice(safeSkip, safeSkip + PAGE_SIZE);
 
-  // Internet Archive advanced search does not reliably index wildcard licenseurl
-  // clauses. Search the collection first, then enforce the supported license URLs
-  // against each returned document below before exposing any title or stream.
   const filters = ["mediatype:movies"];
+  if (normalizedSearch) filters.push(`title:"${normalizedSearch}"`);
 
-  if (catalogId === "arabic_movies") {
-    filters.push("(language:ara OR language:Arabic OR language:ar)");
+  const metas = [];
+  // Archive search pages can contain many items without an accepted public-domain
+  // marker. Read a bounded number of pages, then apply the strict license check.
+  for (let page = 1; page <= 5 && metas.length < safeSkip + PAGE_SIZE; page += 1) {
+    const params = new URLSearchParams();
+    params.set("q", filters.join(" AND "));
+    ["identifier", "title", "year", "description", "licenseurl", "language"].forEach(
+      field => params.append("fl[]", field)
+    );
+    params.set("rows", "100");
+    params.set("page", String(page));
+    params.set("sort[]", "downloads desc");
+    params.set("output", "json");
+
+    const data = await getJson(`${ARCHIVE_API}/advancedsearch.php?${params.toString()}`);
+    const docs = data?.response?.docs || [];
+    for (const item of docs) {
+      if (!item.identifier || !item.title || !isPublicDomainLicense(item.licenseurl)) continue;
+      if (catalogId === "arabic_movies") {
+        const languages = Array.isArray(item.language) ? item.language : [item.language];
+        const isArabic = languages.some(value => /^(ara|ar|arabic)$/i.test(String(value || "").trim()));
+        if (!isArabic) continue;
+      }
+      metas.push({
+        id: `ac_${item.identifier}`,
+        type: "movie",
+        name: item.title,
+        poster: `${ARCHIVE_API}/services/img/${encodeURIComponent(item.identifier)}`,
+        description: [
+          item.year ? `السنة: ${item.year}` : "",
+          item.language ? `اللغة: ${Array.isArray(item.language) ? item.language.join(", ") : item.language}` : "",
+          "المصدر: Internet Archive",
+          "تنبيه: علامة الملكية العامة مصدرها بيانات الأرشيف التي يرفعها أصحاب العناصر، وليست تحققاً قانونياً مستقلاً."
+        ].filter(Boolean).join("\\n"),
+        releaseInfo: item.year ? String(item.year) : undefined
+      });
+      if (metas.length >= safeSkip + PAGE_SIZE) break;
+    }
+    if (docs.length < 100) break;
   }
-  if (normalizedSearch) {
-    filters.push(`title:"${normalizedSearch}"`);
-  }
-
-  const params = new URLSearchParams();
-  params.set("q", filters.join(" AND "));
-  ["identifier", "title", "year", "description", "licenseurl", "language"].forEach(
-    field => params.append("fl[]", field)
-  );
-  params.set("rows", String(PAGE_SIZE));
-  params.set("page", String(page));
-  params.set("sort[]", "downloads desc");
-  params.set("output", "json");
-
-  const data = await getJson(`${ARCHIVE_API}/advancedsearch.php?${params.toString()}`);
-  const docs = data?.response?.docs || [];
-  const metas = docs
-    .filter(item =>
-      item.identifier &&
-      item.title &&
-      isPublicDomainLicense(item.licenseurl)
-    )
-    .map(item => ({
-      id: `ac_${item.identifier}`,
-      type: "movie",
-      name: item.title,
-      poster: `${ARCHIVE_API}/services/img/${encodeURIComponent(item.identifier)}`,
-      description: [
-        item.year ? `السنة: ${item.year}` : "",
-        item.language ? `اللغة: ${Array.isArray(item.language) ? item.language.join(", ") : item.language}` : "",
-        "المصدر: Internet Archive",
-        "تنبيه: علامة الملكية العامة مصدرها بيانات الأرشيف التي يرفعها أصحاب العناصر، وليست تحققاً قانونياً مستقلاً."
-      ].filter(Boolean).join("\n"),
-      releaseInfo: item.year ? String(item.year) : undefined
-    }));
-
-  return saveCache(cacheKey, metas).slice(pageOffset);
+  return saveCache(cacheKey, metas).slice(safeSkip, safeSkip + PAGE_SIZE);
 }
 
 async function getArchiveItem(identifier) {
@@ -204,7 +201,7 @@ builder.defineCatalogHandler(async ({ type, id, extra = {} }) => {
       const mediaType = platformMatch[2] === "movies" ? "movie" : "tv";
       const providers = await getSaudiProviders(mediaType);
       if (!providers.some(platform => platform.id === platformMatch[1])) return { metas: [] };
-      return { metas: await getPlatformCatalog(mediaType, platformMatch[1], "", extra.skip || 0) };
+      return { metas: await getPlatformCatalog(mediaType, platformMatch[1], extra.search || "", extra.skip || 0) };
     } catch (error) {
       console.error("Platform catalog error:", error.message);
       return { metas: [] };
