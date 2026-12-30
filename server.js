@@ -292,7 +292,7 @@ builder.defineStreamHandler(async ({ id }) => {
 
   // Commercial services are never proxied or exposed as direct video files.
   // Stremio externalUrl opens the provider's official webpage instead.
-  const tmdbMatch = /^tmdb_(movie|tv)_(\\d+)$/.exec(requestedId);
+  const tmdbMatch = /^tmdb_(movie|tv)_(\d+)$/.exec(requestedId);
   if (tmdbMatch) {
     try {
       const meta = await getTmdbMeta(tmdbMatch[1], tmdbMatch[2]);
