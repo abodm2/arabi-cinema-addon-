@@ -20,7 +20,7 @@ const cache = new Map();
 
 const manifest = {
   id: "com.arabicinema.addon",
-  version: "1.4.7",
+  version: "1.4.8",
   name: "عربي سينما | Arabi Cinema",
   description: "اكتشاف أفلام عربية وكلاسيكية وأنمي ياباني ومنصات المشاهدة الرسمية في السعودية، مع تشغيل محدود للمحتوى ذي الحقوق الموثقة.",
   resources: ["catalog", "meta", "stream"],
@@ -61,7 +61,7 @@ function saveCache(key, value) {
 
 async function getJson(url) {
   const response = await fetch(url, {
-    headers: { "User-Agent": "ArabiCinema-Stremio-Addon/1.4.7" },
+    headers: { "User-Agent": "ArabiCinema-Stremio-Addon/1.4.8" },
     signal: AbortSignal.timeout(12000)
   });
   if (!response.ok) throw new Error(`Upstream request failed: ${response.status}`);
@@ -221,9 +221,9 @@ builder.defineMetaHandler(async ({ id }) => {
       try {
         const availability = await getTmdbMetaForSeriesTitle(meta.name, meta.releaseInfo || "");
         if (availability) {
-          meta.links = availability.links;
+          meta.links = [];
           meta.description = [meta.description,
-            "توفر المشاهدة في السعودية: تحقق من صفحة TMDB/JustWatch والروابط الرسمية أدناه. التوفر قد يتغير.",
+            "بيانات هذا القسم تعريفية فقط؛ لا نعرض روابط خارجية أو اشتراكات، ولا يتوفر تشغيل إلا عند وجود مصدر مجاني متوافق داخل Stremio.",
             "لا تُقدَّم روابط تشغيل مباشرة للخدمات التجارية؛ افتح المنصة الرسمية للمشاهدة."
           ].filter(Boolean).join("\n\n");
         } else {
@@ -275,10 +275,7 @@ builder.defineMetaHandler(async ({ id }) => {
         ].filter(Boolean).join("\n"),
         releaseInfo: metadata.year ? String(metadata.year) : undefined,
         genres: normalizeSubjects(metadata.subject),
-        links: [
-          { name: "صفحة العمل على Internet Archive", category: "other", url: `https://archive.org/details/${encodeURIComponent(identifier)}` },
-          youtubeSearchLink(metadata.title || identifier, "movie")
-        ].filter(Boolean)
+        links: []
       }
     };
   } catch (error) {
@@ -290,51 +287,13 @@ builder.defineMetaHandler(async ({ id }) => {
 builder.defineStreamHandler(async ({ id }) => {
   const requestedId = String(id || "");
 
-  // Commercial services are never proxied or exposed as direct video files.
-  // Stremio externalUrl opens the provider's official webpage instead.
+  // TMDB metadata has no free, authorized in-app stream URL.
+  // Never send users to an external browser or a paid provider.
   const tmdbMatch = /^tmdb_(movie|tv)_(\d+)$/.exec(requestedId);
-  if (tmdbMatch) {
-    try {
-      const meta = await getTmdbMeta(tmdbMatch[1], tmdbMatch[2]);
-      const links = (meta?.links || []).filter(link =>
-        link?.url && (link.category === "official" || /TMDB \/ JustWatch/i.test(link.name || ""))
-      );
-      return {
-        streams: links.map(link => ({
-          name: link.category === "official" ? "منصة رسمية" : "خيارات المشاهدة",
-          description: link.name,
-          externalUrl: link.url
-        }))
-      };
-    } catch (error) {
-      console.error("Official watch links error:", error.message);
-      return { streams: [] };
-    }
-  }
+  if (tmdbMatch) return { streams: [] };
 
-  if (requestedId.startsWith("tvmaze_")) {
-    const showId = requestedId.slice("tvmaze_".length);
-    if (!isNumericId(showId)) return { streams: [] };
-    try {
-      const meta = await getTVMazeSeries(showId);
-      const availability = meta
-        ? await getTmdbMetaForSeriesTitle(meta.name, meta.releaseInfo || "")
-        : null;
-      const links = (availability?.links || []).filter(link =>
-        link?.url && (link.category === "official" || /TMDB \/ JustWatch/i.test(link.name || ""))
-      );
-      return {
-        streams: links.map(link => ({
-          name: link.category === "official" ? "منصة رسمية" : "خيارات المشاهدة",
-          description: link.name,
-          externalUrl: link.url
-        }))
-      };
-    } catch (error) {
-      console.error("TVmaze official watch links error:", error.message);
-      return { streams: [] };
-    }
-  }
+  // TVmaze is metadata-only; no external or subscription playback links.
+  if (requestedId.startsWith("tvmaze_")) return { streams: [] };
 
   if (!requestedId.startsWith("ac_")) return { streams: [] };
 
