@@ -145,13 +145,23 @@ async function getArchiveItem(identifier) {
 
 async function searchTVMaze(searchText = "", skip = 0) {
   const normalizedSearch = escapeSearchText(searchText);
-  if (!normalizedSearch) return [];
+  const offset = Math.max(0, Math.min(100, Number.parseInt(skip, 10) || 0));
+
+  // Stremio requests the first catalog page without a search term.
+  // Populate it with TVmaze's public show index instead of returning EmptyContent.
+  if (!normalizedSearch) {
+    const cacheKey = "tvmaze:popular";
+    const shows = cached(cacheKey) || await getJson(
+      `${TVMAZE_API}/shows?page=0`
+    ).then(data => saveCache(cacheKey, data));
+    return toSeriesCatalog(shows, offset);
+  }
+
   const cacheKey = `tvmaze:search:${normalizedSearch}`;
   const hit = cached(cacheKey);
   const results = hit || await getJson(
     `${TVMAZE_API}/search/shows?q=${encodeURIComponent(normalizedSearch)}`
   ).then(data => saveCache(cacheKey, data));
-  const offset = Math.max(0, Math.min(100, Number.parseInt(skip, 10) || 0));
   return results.slice(offset, offset + 10)
     .map(result => toSeriesPreview(result?.show))
     .filter(Boolean);
