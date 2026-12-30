@@ -20,9 +20,9 @@ const cache = new Map();
 
 const manifest = {
   id: "com.arabicinema.addon",
-  version: "1.4.8",
+  version: "1.4.9",
   name: "عربي سينما | Arabi Cinema",
-  description: "اكتشاف أفلام عربية وكلاسيكية وأنمي ياباني ومنصات المشاهدة الرسمية في السعودية، مع تشغيل محدود للمحتوى ذي الحقوق الموثقة.",
+  description: "اكتشاف أفلام عربية وكلاسيكية وأنمي ياباني، مع عرض مصادر مجانية موثقة فقط عند توفر تشغيل متوافق داخل Stremio.",
   resources: ["catalog", "meta", "stream"],
   types: ["movie", "series"],
   catalogs: [
@@ -61,7 +61,7 @@ function saveCache(key, value) {
 
 async function getJson(url) {
   const response = await fetch(url, {
-    headers: { "User-Agent": "ArabiCinema-Stremio-Addon/1.4.8" },
+    headers: { "User-Agent": "ArabiCinema-Stremio-Addon/1.4.9" },
     signal: AbortSignal.timeout(12000)
   });
   if (!response.ok) throw new Error(`Upstream request failed: ${response.status}`);
@@ -224,7 +224,6 @@ builder.defineMetaHandler(async ({ id }) => {
           meta.links = [];
           meta.description = [meta.description,
             "بيانات هذا القسم تعريفية فقط؛ لا نعرض روابط خارجية أو اشتراكات، ولا يتوفر تشغيل إلا عند وجود مصدر مجاني متوافق داخل Stremio.",
-            "لا تُقدَّم روابط تشغيل مباشرة للخدمات التجارية؛ افتح المنصة الرسمية للمشاهدة."
           ].filter(Boolean).join("\n\n");
         } else {
           meta.description = [meta.description,
