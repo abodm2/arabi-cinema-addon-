@@ -70,3 +70,11 @@ Keep the value private; never commit it to GitHub. Without either variable, comm
 ### Data attribution
 
 This product uses the TMDB API but is not endorsed or certified by TMDB. Provider availability data is powered by JustWatch; include attribution to JustWatch when displaying availability. See the [TMDB API terms and attribution requirements](https://developer.themoviedb.org/docs/faq) and [TMDB authentication guide](https://developer.themoviedb.org/docs/authentication-application).
+
+
+## External discovery links (v1.3.3)
+
+- TMDB detail pages now include the title's TMDB/JustWatch availability page, followed by official Saudi provider homepages only when TMDB reports a subscription listing for that title in Saudi Arabia.
+- Movie and series details include a YouTube search link to help locate uploads from official channels. This is a search shortcut, **not** a verified source or a direct playback stream; users should check the channel and rights before watching.
+- Internet Archive movie details include the source item's own page. Direct MP4 playback remains limited to records carrying the supported public-domain markers and a non-private MP4 file. The marker is not independent legal verification.
+- No unofficial stream URLs, paywall bypasses, DRM workarounds, or fabricated links are added.
