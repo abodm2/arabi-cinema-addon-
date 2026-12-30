@@ -8,7 +8,7 @@ const {
   choosePublicMp4,
   normalizeSubjects
 } = require("./lib/archive");
-const { isNumericId, toSeriesPreview, toSeriesMeta } = require("./lib/tvmaze");
+const { isNumericId, toSeriesPreview, toSeriesCatalog, toSeriesMeta } = require("./lib/tvmaze");
 const { youtubeSearchLink } = require("./lib/links");
 
 const ARCHIVE_API = "https://archive.org";
